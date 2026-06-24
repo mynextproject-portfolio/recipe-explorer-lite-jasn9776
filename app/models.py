@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, ConfigDict
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, Union
 from enum import Enum
 import uuid
 
@@ -24,26 +24,35 @@ class Recipe(BaseModel):
     title: str 
     description: str
     ingredients: List[str]
-    instructions: str
+    # Store instructions as a list of ordered steps
+    instructions: List[str]
     tags: List[str] = Field(default_factory=list)
     difficulty: DifficultyLevel
+    # Cuisine/region defaults to International for existing recipes but is freeform
+    cuisine: str = Field(default="International", min_length=1)
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
+
 
 
 class RecipeCreate(BaseModel):
     title: str
     description: str
     ingredients: List[str]
-    instructions: str
+    # Accept either a list of instruction steps or a single string
+    instructions: Union[List[str], str]
     tags: List[str] = Field(default_factory=list)
     difficulty: DifficultyLevel
+    # Cuisine/region is required and freeform (default provided)
+    cuisine: str = Field(default="International", min_length=1)
 
 
 class RecipeUpdate(BaseModel):
     title: str
     description: str
     ingredients: List[str]
-    instructions: str
+    # Allow update payloads to provide instructions as list or string
+    instructions: Union[List[str], str]
     tags: List[str]
     difficulty: DifficultyLevel
+    cuisine: Optional[str]
