@@ -70,8 +70,10 @@ def create_recipe_form(
     description: str = Form(...),
     difficulty: str = Form(...),
     ingredients: str = Form(...),
+    # instructions are submitted as JSON string of array
     instructions: str = Form(...),
-    tags: str = Form(...)
+    tags: str = Form(...),
+    cuisine: str = Form("International")
 ):
     """Handle new recipe form submission"""
     try:
@@ -83,20 +85,31 @@ def create_recipe_form(
         ingredient_list = [ing.strip() for ing in ingredients.split('\n') if ing.strip()]
         tag_list = [tag.strip() for tag in tags.split(',') if tag.strip()]
         
+        # Parse instructions JSON (expected to be JSON array of strings)
+        import json as _json
+        try:
+            instructions_list = _json.loads(instructions)
+            if not isinstance(instructions_list, list) or not all(isinstance(s, str) for s in instructions_list):
+                raise ValueError("Invalid instructions format")
+        except Exception:
+            # Fallback: treat as single textarea separated by double-newlines
+            instructions_list = [s.strip() for s in instructions.split('\n\n') if s.strip()]
+        
         # Validation
         if len(ingredient_list) == 0:
             raise ValueError("At least one ingredient required")
         
-        if not instructions.strip():
-            raise ValueError("Instructions are required")
+        if len(instructions_list) == 0:
+            raise ValueError("At least one instruction step is required")
         
         recipe_data = RecipeCreate(
             title=title,
             description=description,
             difficulty=difficulty,
             ingredients=ingredient_list,
-            instructions=instructions.strip(),
-            tags=tag_list
+            instructions=instructions_list,
+            tags=tag_list,
+            cuisine=cuisine
         )
         
         new_recipe = recipe_storage.create_recipe(recipe_data)
@@ -119,8 +132,10 @@ def update_recipe_form(
     description: str = Form(...),
     difficulty: str = Form(...),
     ingredients: str = Form(...),
+    # instructions are submitted as JSON string of array
     instructions: str = Form(...),
-    tags: str = Form(...)
+    tags: str = Form(...),
+    cuisine: str = Form("International")
 ):
     """Handle edit recipe form submission"""
     try:
@@ -132,19 +147,29 @@ def update_recipe_form(
         ingredient_list = [ing.strip() for ing in ingredients.split('\n') if ing.strip()]
         tag_list = [tag.strip() for tag in tags.split(',') if tag.strip()]
         
+        # Parse instructions JSON
+        import json as _json
+        try:
+            instructions_list = _json.loads(instructions)
+            if not isinstance(instructions_list, list) or not all(isinstance(s, str) for s in instructions_list):
+                raise ValueError("Invalid instructions format")
+        except Exception:
+            instructions_list = [s.strip() for s in instructions.split('\n\n') if s.strip()]
+        
         if len(ingredient_list) == 0:
             raise ValueError("Need ingredients!")
             
-        if not instructions.strip():
-            raise ValueError("Instructions are required")
+        if len(instructions_list) == 0:
+            raise ValueError("At least one instruction step is required")
         
         recipe_data = RecipeUpdate(
             title=title,
             description=description,
             difficulty=difficulty,
             ingredients=ingredient_list,
-            instructions=instructions.strip(),
-            tags=tag_list
+            instructions=instructions_list,
+            tags=tag_list,
+            cuisine=cuisine
         )
         
         updated_recipe = recipe_storage.update_recipe(recipe_id, recipe_data)

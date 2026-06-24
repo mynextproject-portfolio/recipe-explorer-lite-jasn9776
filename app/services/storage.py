@@ -29,7 +29,23 @@ class RecipeStorage:
         return results
     
     def create_recipe(self, recipe_data: RecipeCreate) -> Recipe:
-        recipe = Recipe(**recipe_data.model_dump())
+        # Normalize instructions: accept string or list in RecipeCreate
+        recipe_dict = recipe_data.model_dump()
+        instr = recipe_dict.get('instructions')
+        # Ensure cuisine is set for backward compatibility
+        if not recipe_dict.get('cuisine'):
+            recipe_dict['cuisine'] = "International"
+        if isinstance(instr, str):
+            steps = [s.strip() for s in instr.split('\n\n') if s.strip()]
+            if not steps:
+                steps = [s.strip() for s in instr.split('\n') if s.strip()]
+            recipe_dict['instructions'] = steps
+        elif isinstance(instr, list):
+            recipe_dict['instructions'] = [str(s) for s in instr]
+        else:
+            recipe_dict['instructions'] = []
+
+        recipe = Recipe(**recipe_dict)
         self.recipes[recipe.id] = recipe
         return recipe
     
@@ -64,7 +80,27 @@ class RecipeStorage:
                     recipe_dict['created_at'] = datetime.fromisoformat(recipe_dict['created_at'])
                 if 'updated_at' in recipe_dict:
                     recipe_dict['updated_at'] = datetime.fromisoformat(recipe_dict['updated_at'])
-                
+
+                # Ensure cuisine defaults for imported recipes
+                if not recipe_dict.get('cuisine'):
+                    recipe_dict['cuisine'] = "International"
+
+                # Normalize instructions: accept string (split into steps) or list
+                if 'instructions' in recipe_dict:
+                    instr = recipe_dict['instructions']
+                    if isinstance(instr, str):
+                        # split on double-newline as step separator, fallback to single newline groups
+                        steps = [s.strip() for s in instr.split('\n\n') if s.strip()]
+                        if not steps:
+                            steps = [s.strip() for s in instr.split('\n') if s.strip()]
+                        recipe_dict['instructions'] = steps
+                    elif isinstance(instr, list):
+                        recipe_dict['instructions'] = [str(s) for s in instr]
+                    else:
+                        recipe_dict['instructions'] = [str(instr)]
+                else:
+                    recipe_dict['instructions'] = []
+
                 recipe = Recipe(**recipe_dict)
                 self.recipes[recipe.id] = recipe
                 count += 1

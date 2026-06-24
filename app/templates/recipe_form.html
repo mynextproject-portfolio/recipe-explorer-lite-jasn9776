@@ -45,6 +45,13 @@
             </div>
             
             <div class="mb-3">
+                <label for="cuisine" class="form-label">Cuisine / Region</label>
+                <input type="text" class="form-control" id="cuisine" name="cuisine"
+                       value="{% if recipe %}{{ recipe.cuisine }}{% else %}International{% endif %}"
+                       placeholder="e.g. Italian, Mexican, Indian" required>
+            </div>
+
+            <div class="mb-3">
                 <label for="tags" class="form-label">Tags (comma-separated)</label>
                 <input type="text" class="form-control" id="tags" name="tags" 
                        value="{% if recipe %}{{ recipe.tags|join(', ') }}{% endif %}"
@@ -82,13 +89,34 @@
                 <textarea name="ingredients" id="ingredients-data" style="display: none;"></textarea>
             </div>
             
-            <!-- Instructions Section -->
+            <!-- Instructions Section (now as ordered steps with drag-and-drop) -->
             <div class="mb-4">
-                <label for="instructions" class="form-label">Instructions</label>
-                <textarea class="form-control" id="instructions" name="instructions" rows="8" required 
-                          placeholder="Enter complete cooking instructions...">{% if recipe %}{{ recipe.instructions }}{% endif %}</textarea>
+                <label class="form-label">Instructions (steps)</label>
+                <div id="instructions-container" class="list-group mb-2" data-draggable="true">
+                    {% if recipe and recipe.instructions %}
+                        {% for step in recipe.instructions %}
+                        <div class="list-group-item instruction-item d-flex align-items-start" draggable="true">
+                            <div class="me-2 drag-handle" style="cursor:grab;">☰</div>
+                            <textarea class="form-control instruction-input me-2" rows="2" required>{{ step }}</textarea>
+                            <button type="button" class="btn btn-outline-danger remove-instruction">Remove</button>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="list-group-item instruction-item d-flex align-items-start" draggable="true">
+                            <div class="me-2 drag-handle" style="cursor:grab;">☰</div>
+                            <textarea class="form-control instruction-input me-2" rows="2" placeholder="Enter instruction step..." required></textarea>
+                            <button type="button" class="btn btn-outline-danger remove-instruction">Remove</button>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" id="add-instruction" class="btn btn-outline-primary btn-sm">+ Add Step</button>
+                    <small class="text-muted align-self-center">Drag steps to reorder</small>
+                </div>
+                <!-- Hidden field to submit JSON of steps -->
+                <input type="hidden" name="instructions" id="instructions-data">
             </div>
-            
+
             <!-- Submit Buttons -->
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-success">
